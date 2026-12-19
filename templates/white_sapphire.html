@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}17 White Sapphire Corrections{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">SELLER CORRECTION WORKFLOW</p>
+    <h1>17 White Sapphire Products</h1>
+    <p class="muted">Seller correction in Telegram message <strong>#73731</strong> (2025-09-18). Closed allowlist of 17 SKUs previously labelled Yellow Sapphire / Pukhraj.</p>
+  </div>
+  <a class="button button-secondary" href="{{ url_for('review') }}">← Catalogue Review</a>
+</div>
+
+<div class="notice notice-blue" style="margin-bottom: 24px;">
+  <strong>Telegram Seller Provenance (Message 73731, 2025-09-18T10:09:09+00:00):</strong><br>
+  <em>"some stones are white sapphire......jinko maine yellow sapphire likha hai... code numbers are......218 , 201, 164 , 170 , 224 , 188 , 461 , 208 , 168 , 277 , 175 , 254 , 363 , 237 , 260 , 217 , 200 , ye sare stones white sapphire hai..."</em>
+</div>
+
+<section class="stats-grid" style="margin-bottom: 24px;">
+  <div class="stat"><span>Target SKUs</span><strong>17</strong><small>Closed allowlist</small></div>
+  <div class="stat"><span>Catalogue CSV matches</span><strong>{{ matched_count }} / 17</strong><small>Exact single product row</small></div>
+  <div class="stat"><span>Media bundle verified</span><strong>17 / 17</strong><small>2 images + 1 video per stone</small></div>
+  <div class="stat"><span>Live Shopify synced</span><strong>{{ live_synced_count }} / 17</strong><small>Verified product IDs</small></div>
+</section>
+
+<form action="{{ url_for('apply_white_sapphire') }}" method="post" class="panel" style="margin-bottom: 32px;">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">GUARDED UPDATE</p>
+      <h2>Apply 17-SKU White Sapphire Corrections</h2>
+    </div>
+    <span class="pill pill-good">Field-Level Safeguards Active</span>
+  </div>
+  <p class="muted">
+    This operation updates only <strong>Title</strong>, <strong>Product Type</strong> (set to <code>White Sapphire</code>), and <strong>Tags</strong> (replaces <code>pukhraj</code> with <code>white-sapphire, white-pukhraj</code>; retains unrelated tags).<br>
+    <strong>Guaranteed invariants:</strong> Product handles, URLs, SKUs, variants, prices, inventory, shipping weight, vendor, and publication status will <strong>strictly not be changed</strong>. No products will be created.
+  </p>
+  <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin: 16px 0;">
+    <label class="check-row" style="margin: 0;"><input type="checkbox" name="update_fields" checked> <span>Update Title, Type, and Tags</span></label>
+    <label class="check-row" style="margin: 0;"><input type="checkbox" name="attach_media" checked> <span>Attach verified Telegram photos/videos</span></label>
+  </div>
+  <label class="check-row check-danger" style="margin-bottom: 16px;">
+    <input type="checkbox" name="confirm_apply" value="yes" required>
+    <span><strong>I confirm approval of the 17 White Sapphire product corrections.</strong><small>I have reviewed the before/after field values below.</small></span>
+  </label>
+  {% if not write_enabled %}
+    <div class="notice notice-warn">Safe mode is active. Submitting will execute a dry-run preview and log the planned operation. Set <code>SHOPIFY_WRITE_ENABLED=true</code> in <code>.env</code> to allow live mutations.</div>
+  {% endif %}
+  <div class="form-actions">
+    <button class="button button-primary" type="submit">{% if write_enabled %}Apply Approved 17 Corrections to Shopify{% else %}Run Dry-Run Preview{% endif %}</button>
+  </div>
+</form>
+
+<div class="table-wrap panel">
+  <div class="section-heading">
+    <h2>Before & After Review (17 Targets)</h2>
+    <span class="small">Every field change is previewed below</span>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>SKU</th>
+        <th>Handle (Unchanged)</th>
+        <th>Product Title (Before → After)</th>
+        <th>Product Type</th>
+        <th>Tags Update</th>
+        <th>Verified Telegram Media</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for target in targets %}
+      <tr>
+        <td><strong>{{ target.sku }}</strong>{% if target.is_sku_363_special_case %}<br><span class="pill pill-neutral" style="font-size: 0.7rem;">SKU 363</span>{% endif %}</td>
+        <td><code>{{ target.handle }}</code></td>
+        <td>
+          <div style="font-size: 0.85rem; color: #888; text-decoration: line-through;">{{ target.changes.title.before }}</div>
+          <div style="font-size: 0.95rem; font-weight: 600; color: #2ecc71;">{{ target.changes.title.after }}</div>
+        </td>
+        <td>
+          <span style="color: #888;">{{ target.changes.product_type.before or '—' }}</span> → <strong style="color: #3498db;">{{ target.changes.product_type.after }}</strong>
+        </td>
+        <td>
+          <small style="display: block; color: #888;">Before: {{ target.changes.tags.before }}</small>
+          <small style="display: block; color: #2ecc71; font-weight: 500;">After: {{ target.changes.tags.after }}</small>
+        </td>
+        <td>
+          <small>{{ target.media_bundle.filenames|join(', ') }}</small><br>
+          <span class="pill pill-neutral" style="font-size: 0.7rem;">{{ target.media_bundle.images }} img + {{ target.media_bundle.videos }} vid</span>
+        </td>
+        <td>
+          <span class="pill {% if target.status=='READY_FOR_17_SKU_CORRECTION' %}pill-good{% else %}pill-warn{% endif %}">
+            {{ target.status|replace('_', ' ') }}
+          </span>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ row.title }}{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{{ url_for('review') }}">Review catalogue</a> / {{ row.handle }}</div>
+<div class="page-heading"><div><p class="eyebrow">PRODUCT REVIEW</p><h1>{{ row.title or row.handle }}</h1><p class="muted">SKU {{ row.sku or 'not provided' }} · Handle <code>{{ row.handle }}</code></p></div><span class="pill {% if row.match_status=='matched' %}pill-good{% elif 'conflict' in row.match_status %}pill-warn{% else %}pill-neutral{% endif %}">{{ row.match_status|replace('-', ' ') }}</span></div>
+{% if row.is_white_sapphire %}
+<div class="notice notice-blue" style="margin-bottom: 20px;">
+  <strong>Seller White Sapphire Correction (Message #73731, 2025-09-18):</strong><br>
+  This gemstone is in the approved 17-SKU allowlist. Proposed updates:
+  <ul style="margin: 8px 0 0 20px; font-size: 0.9rem;">
+    <li><strong>Title:</strong> <code>{{ row.title }}</code> → <strong>{{ row.proposed_title }}</strong></li>
+    <li><strong>Product Type:</strong> <code>{{ row.product_type or '—' }}</code> → <strong>{{ row.proposed_type }}</strong></li>
+    <li><strong>Tags:</strong> <code>{{ row.tags or '—' }}</code> → <strong>{{ row.proposed_tags }}</strong></li>
+    <li><strong>Handle:</strong> <code>{{ row.handle }}</code> (Strictly unchanged)</li>
+  </ul>
+</div>
+{% endif %}
+<div class="detail-grid">
+  <section class="panel">
+    <h2>Identity check</h2>
+    <dl class="details"><dt>CSV product title</dt><dd>{{ row.title }}</dd><dt>CSV SKU</dt><dd>{{ row.sku or '—' }}</dd><dt>Normalized SKU used for matching</dt><dd><code>{{ row.sku_norm or '—' }}</code></dd><dt>Product type</dt><dd>{{ row.product_type or '—' }}</dd><dt>Carat field</dt><dd>{{ row.carat or '—' }}</dd><dt>Shape</dt><dd>{{ row.shape or '—' }}</dd><dt>CSV price</dt><dd>{{ row.price or '—' }}</dd><dt>Match rationale</dt><dd>{{ row.status_reason }}</dd></dl>
+  </section>
+  <section class="panel">
+    <h2>Live Shopify product</h2>
+    {% if row.shopify %}<dl class="details"><dt>Product ID</dt><dd><code>{{ row.shopify.product_id }}</code></dd><dt>Title</dt><dd>{{ row.shopify.title }}</dd><dt>Status</dt><dd>{{ row.shopify.status }}</dd><dt>Current description</dt><dd class="description-snippet">{{ row.shopify.description_html|striptags|truncate(360) or 'Empty' }}</dd><dt>Existing media count</dt><dd>{{ row.shopify.media|length }}</dd><dt>SEO title</dt><dd>{{ shopify_seo.get('title','') or 'Empty / not returned' }}</dd><dt>SEO description</dt><dd>{{ shopify_seo.get('description','') or 'Empty / not returned' }}</dd></dl>{% else %}<div class="notice notice-warn">No unique Shopify product was identified. Writes are disabled for this product until the match is resolved.</div>{% endif %}
+  </section>
+</div>
+<section class="panel">
+  <div class="section-heading"><div><p class="eyebrow">TELEGRAM</p><h2>Matched photos and videos</h2></div><span class="pill pill-neutral">{{ row.media|length }} found · {{ row.pending_media|length }} pending</span></div>
+  {% if row.media_issue %}<div class="notice notice-warn">At least one media item belongs to a SKU duplicated in the CSV. This media set cannot be uploaded until the conflict is resolved.</div>{% endif %}
+  {% if row.media %}<div class="media-grid">{% for item in row.media %}<div class="media-card">{% if item.media_type=='VIDEO' %}<video controls preload="metadata" src="{{ url_for('local_media',path=item.file_path) }}"></video>{% else %}<a href="{{ url_for('local_media',path=item.file_path) }}" target="_blank"><img loading="lazy" src="{{ url_for('local_media',path=item.file_path) }}" alt="Telegram product photo"></a>{% endif %}<div class="media-card-info"><strong>{{ item.filename }}</strong><small>{{ item.media_type }} · {{ item.file_path|filesize }}</small><small>Telegram msg {{ item.message_id }}{% if item.grouped_id %} · album{% endif %}</small>{% if item.source_link %}<a href="{{ item.source_link }}" target="_blank" rel="noreferrer">Open source message</a>{% endif %}<code>{{ item.sha256[:16] }}…</code></div></div>{% endfor %}</div>{% else %}<div class="empty-state compact"><p>No media is safely mapped to this SKU yet.</p><p>Unmatched Telegram messages are not guessed or assigned automatically.</p></div>{% endif %}
+</section>
+<section class="panel">
+  <div class="section-heading"><div><p class="eyebrow">PROPOSED CONTENT</p><h2>Factual description and SEO draft</h2></div><span class="pill pill-neutral">Review before applying</span></div>
+  <div class="notice notice-blue">This draft uses fields from the imported CSV. It does not assert natural/untreated status, certification, origin or gemstone benefits. The description may be revised in the editor below.</div>
+  <div class="copy-preview"><h3>Rendered draft</h3>{{ row.generated.description_html|safe }}</div>
+  <form action="{{ url_for('apply_product', handle=row.handle) }}" method="post" class="apply-form"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    {% if row.is_white_sapphire %}
+    <label class="check-row"><input type="checkbox" name="apply_white_sapphire_fields" checked><span><strong>Apply White Sapphire Title, Type & Tags</strong><small>Title: {{ row.proposed_title }} | Type: White Sapphire</small></span></label>
+    {% endif %}
+    <label class="check-row"><input type="checkbox" name="description" {% if not row.shopify or not row.shopify.description_html %}checked{% endif %}><span><strong>Apply description HTML</strong><small>Replaces the existing description if one exists.</small></span></label>
+    <label class="field-label">Description HTML <span class="small">Editable draft</span><textarea name="description_html" rows="9">{{ row.generated.description_html }}</textarea></label>
+    <label class="check-row"><input type="checkbox" name="seo" {% if not shopify_seo.get('title') and not shopify_seo.get('description') %}checked{% endif %}><span><strong>Apply SEO title and description</strong><small>Replaces current SEO fields if supplied.</small></span></label>
+    <label class="field-label">SEO title<input type="text" name="seo_title" maxlength="70" value="{{ row.generated.seo_title }}"></label>
+    <label class="field-label">SEO description<textarea name="seo_description" rows="2" maxlength="160">{{ row.generated.seo_description }}</textarea></label>
+    <label class="check-row {% if not row.pending_media or row.media_issue %}is-disabled{% endif %}"><input type="checkbox" name="media" {% if row.pending_media and not row.media_issue %}checked{% endif %} {% if not row.pending_media or row.media_issue %}disabled{% endif %}><span><strong>Attach Telegram media</strong><small>{{ row.pending_media|length }} pending file(s). Uploads large videos through Shopify staged uploads.</small></span></label>
+    <label class="check-row check-danger"><input type="checkbox" name="confirm_apply" value="yes" required><span><strong>I reviewed this product and confirm the selected changes.</strong><small>This never publishes the product and never changes price, inventory or variants.</small></span></label>
+    {% if not write_enabled %}<div class="notice notice-warn">Safe mode: submitting will log a dry run only. Set <code>SHOPIFY_WRITE_ENABLED=true</code> in <code>.env</code> and restart the app to enable live writes.</div>{% endif %}
+    <div class="form-actions"><a href="{{ url_for('review') }}" class="button button-ghost">Back to review</a><button class="button button-primary" type="submit">{% if write_enabled %}Apply selected changes{% else %}Run dry preview{% endif %}</button></div>
+  </form>
+</section>
+{% endblock %}

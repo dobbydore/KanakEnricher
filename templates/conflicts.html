@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Blocked Conflicts{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">SAFETY GUARDRAILS</p>
+    <h1>Blocked Duplicate & Ambiguous SKUs</h1>
+    <p class="muted">Catalogue products and Telegram candidate groups that are blocked from automatic writes due to duplicate SKUs or conflicting evidence.</p>
+  </div>
+  <a class="button button-secondary" href="{{ url_for('review') }}">← Active Review Queue</a>
+</div>
+
+<div class="notice notice-warn" style="margin-bottom: 24px;">
+  <strong>Duplicate SKU Safety Guardrail:</strong><br>
+  When a normalized SKU maps to multiple products in the catalogue CSV or multiple variants in Shopify, automatic updates are strictly blocked (<code>BLOCKED_DUPLICATE_SKU</code>). The owner must resolve the ambiguity manually before any update can proceed.
+</div>
+
+<div class="table-wrap panel">
+  <div class="section-heading">
+    <h2>CSV Normalized SKU Conflicts</h2>
+    <span class="small">Duplicate normalized SKUs present in the Shopify catalogue export</span>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Normalized SKU</th>
+        <th>Product Handles Sharing SKU</th>
+        <th>Product Titles</th>
+        <th>Conflict Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for conflict in csv_conflicts %}
+      <tr>
+        <td><strong>{{ conflict.sku_norm }}</strong></td>
+        <td><code>{{ conflict.handles|join(', ') }}</code></td>
+        <td>{{ conflict.titles|join(' | ') }}</td>
+        <td><span class="pill pill-warn">BLOCKED_DUPLICATE_SKU</span></td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="4" style="text-align: center; padding: 24px;">No duplicate CSV SKU conflicts found.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

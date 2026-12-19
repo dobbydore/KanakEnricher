@@ -1,0 +1,21 @@
+[Unit]
+Description=Kanak Products Enricher Service
+After=network.target
+
+[Service]
+Type=simple
+# Replace 'ubuntu' with the user running the service
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/KanakEnricher
+EnvironmentFile=/opt/KanakEnricher/.env
+ExecStart=/opt/KanakEnricher/.venv/bin/python main.py serve --host 0.0.0.0 --port 5055
+Restart=on-failure
+RestartSec=5s
+
+# Hardening / Sandbox options
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<section class="hero">
+  <div><p class="eyebrow">PRODUCT CATALOGUE WORKFLOW</p><h1>Make every gemstone listing complete.</h1><p class="muted">Reconcile your CSV, Telegram media and live Shopify products before applying any updates.</p></div>
+  <div class="hero-stamp"><strong>SKU → ID</strong><span>Match first. Write second.</span></div>
+</section>
+<section class="stats-grid">
+  <div class="stat"><span>CSV products</span><strong>{{ "{:,}".format(stats.catalog_products) }}</strong><small>Unique handles imported</small></div>
+  <div class="stat"><span>Shopify products</span><strong>{{ "{:,}".format(stats.shopify_products) }}</strong><small>Latest read-only sync</small></div>
+  <div class="stat"><span>Telegram media</span><strong>{{ "{:,}".format(stats.telegram_media) }}</strong><small>{{ "{:,}".format(stats.mapped_media) }} have SKU mappings</small></div>
+  <div class="stat"><span>SKU conflicts</span><strong class="{% if conflicts %}text-warn{% endif %}">{{ "{:,}".format(conflicts) }}</strong><small>Normalized SKU values shared in CSV</small></div>
+</section>
+{% if not write_enabled %}<div class="notice notice-blue"><strong>Safe mode is active.</strong> Scanning and matching are allowed, but Shopify writes are blocked. Test the matching and review products before enabling changes.</div>{% else %}<div class="notice notice-warn"><strong>Write mode is enabled.</strong> Product changes require individual confirmation on the product review page.</div>{% endif %}
+<section class="home-grid">
+  <div class="panel">
+    <div class="section-heading"><div><p class="eyebrow">STEP 1</p><h2>Import product CSV</h2></div><span class="step-dot">1</span></div>
+    <p class="muted">Upload your Shopify export. The app uses SKU, handle, carat, shape, type and existing description fields as source information; it does not update Shopify during import.</p>
+    <form class="stack" action="{{ url_for('catalog_import') }}" method="post" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <label class="file-picker"> <input type="file" name="catalog_csv" accept=".csv,text/csv" required><span>Choose Shopify product CSV</span></label>
+      <button class="button button-primary" type="submit">Import catalogue</button>
+    </form>
+  </div>
+  <div class="panel">
+    <div class="section-heading"><div><p class="eyebrow">STEP 2</p><h2>Sync live Shopify products</h2></div><span class="step-dot">2</span></div>
+    <p class="muted">Reads product IDs, variant SKUs, titles, descriptions, SEO fields, status and media. This step is read-only.</p>
+    <p class="small">Store configured: <strong>{{ shopify_store if shopify_store else 'Not configured' }}</strong><br>Admin API version: {{ api_version }}</p>
+    <form action="{{ url_for('shopify_sync') }}" method="post"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="button button-secondary" type="submit">Run read-only sync</button></form>
+  </div>
+  <div class="panel panel-wide">
+    <div class="section-heading"><div><p class="eyebrow">STEP 3</p><h2>Scan Telegram media</h2></div><span class="step-dot">3</span></div>
+    <p class="muted">Scans media-bearing messages, groups Telegram albums, extracts SKUs only when they match your imported catalogue, and downloads files to this computer.</p>
+    <form class="scan-form" action="{{ url_for('telegram_scan') }}" method="post"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <label>Group username or invite-resolvable link<input type="text" name="group" placeholder="@your_product_group" value="{{ request.args.get('group','') }}"></label>
+      <label>Messages to scan<input type="number" name="limit" min="0" value="500"><small>500 recommended for first test. Use 0 for all available history.</small></label>
+      <button class="button button-secondary" type="submit">Scan Telegram</button>
+    </form>
+    <p class="small">First authorize Telegram in a terminal with <code>python main.py telegram-login</code>. See <a href="{{ url_for('settings') }}">Setup</a>.</p>
+  </div>
+</section>
+<section class="panel">
+  <div class="section-heading"><div><p class="eyebrow">STEP 4</p><h2>Review and enrich</h2></div><a class="text-link" href="{{ url_for('review') }}">Open review queue →</a></div>
+  <div class="quick-stats"><div><strong>{{ "{:,}".format(matched_count) }}</strong><span>Unique SKU matches</span></div><div><strong>{{ "{:,}".format(unmatched_media) }}</strong><span>Media without safe SKU mapping</span></div><div><strong>{{ "{:,}".format(stats.uploaded_media) }}</strong><span>Media already uploaded by this tool</span></div></div>
+  <p class="muted">The review page shows proposed descriptions and SEO drafts; only products with a unique CSV-to-Shopify SKU match can be changed. Status, variants, prices, inventory and publication state are never modified by this first version.</p>
+  <a class="button button-primary" href="{{ url_for('review') }}">Review products</a>
+</section>
+{% if logs %}<section class="panel"><div class="section-heading"><h2>Recent activity</h2><span class="small">Local operation log</span></div><div class="table-wrap"><table><thead><tr><th>Time</th><th>Action</th><th>Result</th><th>Level</th></tr></thead><tbody>{% for item in logs %}<tr><td>{{ item.created_at }}</td><td>{{ item.action }}</td><td>{{ item.message }}</td><td><span class="pill pill-{{ item.level|lower }}">{{ item.level }}</span></td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Job {{ job.id }}{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">BACKGROUND TASK</p><h1>{{ job.name }}</h1><p class="muted">Job ID <code>{{ job.id }}</code></p></div><span class="pill {% if job.status=='finished' %}pill-good{% elif job.status=='failed' %}pill-warn{% else %}pill-neutral{% endif %}">{{ job.status }}</span></div>
+<section class="panel">
+  {% if job.status in ['queued','running'] %}<div class="loading-orbit"></div><h2>Working…</h2><p class="muted">This task runs locally in the background. Refresh this page in a moment to see the result.</p><meta http-equiv="refresh" content="4">{% elif job.status=='finished' %}<h2>Completed</h2><pre class="code-block">{{ job.result|tojson(indent=2) }}</pre><a class="button button-primary" href="{{ url_for('index') }}">Back to overview</a>{% else %}<h2>Task failed</h2><div class="notice notice-warn">{{ job.error }}</div><p>Check the configuration in Setup, correct the indicated problem, then start the task again.</p><a class="button button-primary" href="{{ url_for('settings') }}">Open setup</a>{% endif %}
+  {% if job.started_at %}<p class="small">Started: {{ job.started_at }}{% if job.finished_at %} · Finished: {{ job.finished_at }}{% endif %}</p>{% endif %}
+</section>
+{% endblock %}

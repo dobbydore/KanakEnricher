@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% block title %}Application error{% endblock %}
+{% block content %}<section class="panel"><p class="eyebrow">UNEXPECTED ERROR</p><h1>Something went wrong</h1><p>{{ error }}</p><a class="button button-primary" href="{{ url_for('index') }}">Back to overview</a></section>{% endblock %}

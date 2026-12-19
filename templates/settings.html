@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Setup{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">LOCAL CONFIGURATION</p><h1>Connect the sources</h1><p class="muted">Credentials stay on this computer in <code>.env</code> and the Telethon session file. Do not send them to anyone.</p></div></div>
+<section class="panel"><h2>Connection checklist</h2><div class="connection-list"><div class="connection-item"><span class="connection-icon">S</span><div><strong>Shopify Admin API</strong><p>Store domain and token are both required for the read-only sync.</p></div><span class="pill {% if has_shop and has_token %}pill-good{% else %}pill-warn{% endif %}">{% if has_shop and has_token %}Configured{% else %}Needs setup{% endif %}</span></div><div class="connection-item"><span class="connection-icon">T</span><div><strong>Telegram API credentials</strong><p>API ID and API hash from my.telegram.org/apps.</p></div><span class="pill {% if has_tg_api %}pill-good{% else %}pill-warn{% endif %}">{% if has_tg_api %}Configured{% else %}Needs setup{% endif %}</span></div><div class="connection-item"><span class="connection-icon">@</span><div><strong>Telegram group</strong><p>Username, public link, or a group that your Telegram account can access.</p></div><span class="pill {% if has_tg_group %}pill-good{% else %}pill-neutral{% endif %}">{% if has_tg_group %}Configured{% else %}Can enter on Overview{% endif %}</span></div><div class="connection-item"><span class="connection-icon">✓</span><div><strong>Telegram login session</strong><p>Run <code>python main.py telegram-login</code> in the project folder; complete any code or two-step verification prompts in the terminal.</p></div><span class="pill {% if has_tg_session %}pill-good{% else %}pill-warn{% endif %}">{% if has_tg_session %}Logged in{% else %}Not logged in{% endif %}</span></div></div></section>
+<section class="panel"><h2>1. Configure <code>.env</code></h2><p class="muted">Copy <code>.env.example</code> to <code>.env</code>, then fill only the required values.</p>
+<pre class="code-block">SHOPIFY_STORE=your-store.myshopify.com
+SHOPIFY_ADMIN_TOKEN=your_private_admin_api_token
+SHOPIFY_API_VERSION=2026-10
+
+TELEGRAM_API_ID=123456
+TELEGRAM_API_HASH=your_telegram_api_hash
+TELEGRAM_GROUP=@your_product_group
+
+SHOPIFY_WRITE_ENABLED=false</pre>
+<p>For Shopify, grant the custom app product read permissions first (for example, <code>read_products</code>). Add <code>write_products</code> only when you're ready to apply reviewed content and media. For Telegram, the account used to log in must already have access to the source group.</p></section>
+<section class="panel"><h2>2. Authorize Telegram</h2><p>Open Command Prompt in the project folder and run:</p><pre class="code-block">python main.py telegram-login</pre><p>Enter your phone number and code in the terminal. If enabled, Telegram may request your two-step verification password. The local session lets the app read media later without asking again.</p></section>
+<section class="panel"><h2>3. Enable live Shopify writes only after testing</h2><p>Keep <code>SHOPIFY_WRITE_ENABLED=false</code> for the initial CSV import, Shopify sync and Telegram scan. Review unique SKU matches and try several product pages. When ready, change it to <code>true</code> and restart the app.</p><div class="notice notice-warn"><strong>Live changes are irreversible from this app.</strong> The first version has no automatic Shopify rollback. Export a fresh Shopify CSV before applying large batches. Each product still requires an explicit confirmation.</div></section>
+{% endblock %}

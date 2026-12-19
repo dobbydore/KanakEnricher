@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Skipped (Not in Catalogue){% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">AUDIT & TRACEABILITY</p>
+    <h1>Skipped Products (Not Found in CSV)</h1>
+    <p class="muted">Diagnostic log of candidate SKUs detected in Telegram that do not exist in <code>Kanak Products - Products.csv</code>.</p>
+  </div>
+  <a class="button button-secondary" href="{{ url_for('review') }}">← Active Review Queue</a>
+</div>
+
+<div class="notice notice-warn" style="margin-bottom: 24px;">
+  <strong>Absolute Rule for Unmatched Products:</strong><br>
+  All items shown on this page were skipped because their candidate SKU is <strong>absent from the product catalogue CSV</strong>.<br>
+  Per system specifications, they are <strong>strictly excluded from the active product enrichment queue</strong>, will <strong>never result in Shopify product creation</strong>, and their media will <strong>never be uploaded to Shopify</strong>. This view is read-only and for audit purposes only.
+</div>
+
+<div class="results-summary">
+  <strong>{{ items|length }}</strong> skipped candidate groups logged · Status: <code>SKIPPED_NOT_IN_CATALOGUE</code> · Ineligible for apply
+</div>
+
+<div class="table-wrap panel">
+  <table>
+    <thead>
+      <tr>
+        <th>Candidate SKU</th>
+        <th>Raw Tokens</th>
+        <th>Media Count</th>
+        <th>Filenames Detected</th>
+        <th>Telegram Message IDs</th>
+        <th>Audit Reason</th>
+        <th>Apply Eligibility</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td><strong>{{ item.sku_norm }}</strong></td>
+        <td><code>{{ item.sku_raw_variants }}</code></td>
+        <td>{{ item.media_count }} ({{ item.image_count or '0' }} img, {{ item.video_count or '0' }} vid)</td>
+        <td><small>{{ item.filenames }}</small></td>
+        <td><small>{{ item.message_ids }}</small></td>
+        <td><span class="pill pill-warn">{{ item.reason or 'SKIPPED_NOT_IN_CATALOGUE' }}</span></td>
+        <td><span class="pill pill-neutral" style="color: #e74c3c; border-color: #e74c3c;">{{ item.action_eligibility or 'INELIGIBLE_FOR_APPLY' }}</span></td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="7" style="text-align: center; padding: 24px;">No skipped items logged yet. Run <code>telegram-map</code> to generate the audit report.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Kanak Enricher{% endblock %} · Kanak Products</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">K</span><span>Kanak <small>Enricher</small></span></a>
+    <nav>
+      <a href="{{ url_for('index') }}">Overview</a>
+      <a href="{{ url_for('white_sapphire_page') }}">White Sapphire (17)</a>
+      <a href="{{ url_for('review') }}">Catalogue Review</a>
+      <a href="{{ url_for('skipped_page') }}">Skipped (Not in CSV)</a>
+      <a href="{{ url_for('conflicts_page') }}">Conflicts</a>
+      <a href="{{ url_for('settings') }}">Setup</a>
+    </nav>
+    <span class="mode {% if write_enabled %}mode-live{% else %}mode-safe{% endif %}">{% if write_enabled %}WRITE MODE{% else %}SAFE MODE{% endif %}</span>
+  </header>
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<section class="flash-stack">{% for category, message in messages %}<div class="flash flash-{{ category }}">{{ message }}</div>{% endfor %}</section>{% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+    <footer>Local-first · Existing products only · No publishing or price changes</footer>
+  </main>
+</body>
+</html>

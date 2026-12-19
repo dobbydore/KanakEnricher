@@ -1,0 +1,12 @@
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.venv
+.pytest_cache
+.git
+.gitignore
+data/media/*
+!data/media/.gitkeep
+data/backups/*
+data/telegram_inspection/*

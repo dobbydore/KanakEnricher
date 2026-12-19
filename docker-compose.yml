@@ -1,0 +1,12 @@
+services:
+  kanak-enricher:
+    build: .
+    container_name: kanak-enricher
+    restart: unless-stopped
+    ports:
+      - "5055:5055"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+      - ./.env:/app/.env
